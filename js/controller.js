@@ -37,6 +37,7 @@ function screenAngle() {
 
 function onOrientation(e) {
   if (e.beta === null || e.gamma === null) return;
+  if (!state.gotSensor) showMotionProblem(null);
   state.gotSensor = true;
   const b = (e.beta * Math.PI) / 180;
   const g = (e.gamma * Math.PI) / 180;
@@ -72,15 +73,25 @@ function currentInput() {
   return { roll, pitch };
 }
 
+// Returns null on success, or a message explaining why tilt won't work.
+// Must be called straight from a tap: iOS only shows its prompt then.
 async function requestMotionPermission() {
-  // iOS 13+ needs an explicit permission prompt, triggered from a tap.
   const DOE = window.DeviceOrientationEvent;
-  if (DOE && typeof DOE.requestPermission === 'function') {
-    const result = await DOE.requestPermission();
-    if (result !== 'granted') throw new Error('Motion access was denied. Allow motion & orientation access for this site (on iPhone: close the tab, open the link again and tap Allow), then try again.');
+  if (!window.isSecureContext) return 'Tilt needs an https:// page. Open the GitHub Pages link instead.';
+  if (!DOE) return 'This browser has no motion sensor support. Try Safari or Chrome.';
+  if (typeof DOE.requestPermission === 'function') {
+    let result;
+    try {
+      result = await DOE.requestPermission();
+    } catch (e) {
+      return 'Could not ask for motion access (' + (e.message || e.name) + '). Tap "Enable tilt" to try again.';
+    }
+    if (result !== 'granted') {
+      return 'Motion access was denied. On iPhone, close this tab, open the link again in Safari and tap Allow.';
+    }
   }
-  if (!DOE) throw new Error('This browser has no motion sensor support.');
   window.addEventListener('deviceorientation', onOrientation);
+  return null;
 }
 
 // ---------------------------------------------------------------------------
@@ -94,32 +105,47 @@ function setLink(on, text) {
   $('link-text').textContent = text;
 }
 
-function connect(code) {
+function connect(code, onStage) {
   return new Promise((resolve, reject) => {
-    if (typeof Peer === 'undefined') return reject(new Error('Could not load PeerJS. Check your internet connection.'));
+    if (typeof Peer === 'undefined') return reject(new Error('Could not load PeerJS. Check your internet connection and reload.'));
     peer = new Peer();
     let settled = false;
+    let stage = 'server';
+    const fail = (msg) => {
+      if (settled) { setLink(false, msg); return; }
+      settled = true;
+      clearTimeout(timeout);
+      reject(new Error(msg));
+    };
     const timeout = setTimeout(() => {
-      if (!settled) { settled = true; reject(new Error('Timed out connecting. Is the game page open and is the code right?')); }
-    }, 15000);
+      fail(stage === 'server'
+        ? 'Could not reach the PeerJS server. Check the phone has internet, then try again.'
+        : 'Found the game but could not link to it directly. Put the phone and PC on the same Wi-Fi and try again.');
+    }, 20000);
 
     peer.on('open', () => {
+      stage = 'game';
+      onStage('Reached server, linking to game ' + code + '…');
       conn = peer.connect(PEER_PREFIX + code, { serialization: 'json' });
       conn.on('open', () => {
+        if (settled) return;
         settled = true;
         clearTimeout(timeout);
         resolve();
+      });
+      conn.on('iceStateChanged', (s) => {
+        if (s === 'failed') fail('The direct link to the game failed (network blocks it). Put the phone and PC on the same Wi-Fi and try again.');
+        if (s === 'disconnected' && settled) setLink(false, 'Connection to game lost');
       });
       conn.on('close', () => setLink(false, 'Disconnected from game'));
       conn.on('error', (err) => console.error(err));
     });
     peer.on('error', (err) => {
       console.error(err);
-      const msg = err.type === 'peer-unavailable'
-        ? 'No game found with that code. Check the code on the game screen.'
-        : 'Connection error: ' + err.type;
-      if (!settled) { settled = true; clearTimeout(timeout); reject(new Error(msg)); }
-      else setLink(false, msg);
+      if (err.type === 'peer-unavailable') fail('No game found with code ' + code + '. Check the code on the game screen (reloading the PC page makes a new one).');
+      else if (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error') fail('Could not reach the PeerJS server (' + err.type + '). Check the phone has internet, then try again.');
+      else if (err.type === 'browser-incompatible') fail('This browser does not support WebRTC. Try Safari or Chrome instead of an in-app browser.');
+      else fail('Connection error: ' + err.type);
     });
   });
 }
@@ -156,29 +182,43 @@ async function keepAwake() {
 // ---------------------------------------------------------------------------
 // UI
 // ---------------------------------------------------------------------------
+function showMotionProblem(msg) {
+  $('motion-warning').textContent = msg;
+  $('motion-box').classList.toggle('hidden', !msg);
+}
+
 $('start-btn').addEventListener('click', async () => {
   const code = normalizeRoomCode(roomInput.value);
   if (!code) { startStatus.textContent = 'Type the room code from the game screen.'; return; }
-  startStatus.textContent = 'Starting…';
   $('start-btn').disabled = true;
+  startStatus.textContent = 'Connecting to server…';
+  // Ask for motion access right away (it has to happen during the tap), but
+  // don't let a refusal stop the connection: the throttle still works.
+  const motion = requestMotionPermission();
   try {
-    await requestMotionPermission();
-    startStatus.textContent = 'Connecting to game…';
-    await connect(code);
-    startScreen.classList.add('hidden');
-    flyScreen.classList.remove('hidden');
-    setLink(true, 'Connected · room ' + code);
-    keepAwake();
-    startSending();
-    requestAnimationFrame(drawLoop);
-    setTimeout(() => {
-      if (!state.gotSensor) setLink(true, 'Connected, but no tilt data. Does this device have a gyroscope?');
-    }, 2000);
+    await connect(code, (text) => { startStatus.textContent = text; });
   } catch (err) {
     startStatus.textContent = err.message;
     $('start-btn').disabled = false;
     if (peer) { peer.destroy(); peer = null; }
+    return;
   }
+  startScreen.classList.add('hidden');
+  flyScreen.classList.remove('hidden');
+  setLink(true, 'Connected · room ' + code);
+  keepAwake();
+  startSending();
+  requestAnimationFrame(drawLoop);
+  showMotionProblem(await motion);
+  setTimeout(() => {
+    if (!state.gotSensor && $('motion-box').classList.contains('hidden')) {
+      showMotionProblem('No tilt data yet. This device may not have a gyroscope, or the browser blocks it.');
+    }
+  }, 2500);
+});
+
+$('motion-btn').addEventListener('click', async () => {
+  showMotionProblem(await requestMotionPermission());
 });
 
 $('calibrate-btn').addEventListener('click', calibrate);
