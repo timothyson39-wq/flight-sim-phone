@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0d1a2b">
+  <title>Flight Controller</title>
+  <link rel="stylesheet" href="css/controller.css">
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+</head>
+<body>
+  <!-- Step 1: enter code / start (a tap is required for the iOS motion permission) -->
+  <section id="start-screen">
+    <h1>✈️ Flight Controller</h1>
+    <label for="room-input">Room code shown on the game screen</label>
+    <input id="room-input" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" placeholder="ABCDE">
+    <button id="start-btn">Connect &amp; start</button>
+    <p id="start-status" class="status"></p>
+    <p class="hint">Hold the phone sideways like a steering wheel, screen facing you. Tilt left/right to bank, tilt the top away from you to dive and towards you to climb.</p>
+  </section>
+
+  <!-- Step 2: flying -->
+  <section id="fly-screen" class="hidden">
+    <div id="left">
+      <div id="status-line"><span id="link-dot"></span><span id="link-text">Connecting…</span></div>
+      <div id="attitude">
+        <div id="horizon"></div>
+        <div id="crosshair"></div>
+      </div>
+      <div id="readout">Roll <span id="roll-val">0</span> · Pitch <span id="pitch-val">0</span></div>
+      <div class="buttons">
+        <button id="calibrate-btn">Center</button>
+        <button id="reset-btn" class="secondary">Respawn</button>
+      </div>
+    </div>
+    <div id="right">
+      <div class="thr-label">Throttle <span id="thr-val">60</span>%</div>
+      <div id="throttle">
+        <div id="throttle-fill"></div>
+        <div id="throttle-knob"></div>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="js/controller.js"></script>
+</body>
+</html>

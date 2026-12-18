@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Phone Flight Sim</title>
+  <link rel="stylesheet" href="css/game.css">
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js"></script>
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js" } }
+  </script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div id="hud">
+    <div><span class="label">SPD</span> <span id="hud-speed">0</span> km/h</div>
+    <div><span class="label">ALT</span> <span id="hud-alt">0</span> m</div>
+    <div><span class="label">THR</span> <span id="hud-thr">0</span> %</div>
+    <div id="hud-link" class="off">Phone: not connected</div>
+  </div>
+
+  <div id="pair" class="panel">
+    <h1>Phone Flight Sim</h1>
+    <p>Scan with your phone to use it as the controller.</p>
+    <div id="qr"></div>
+    <p class="code">Room code: <strong id="room-code">…</strong></p>
+    <p class="small">Or open <span id="controller-url"></span> and type the code.</p>
+    <p class="small" id="peer-status">Connecting to signaling server…</p>
+    <p class="small">No phone? Fly with the keyboard: arrows / WASD to steer, Shift / Ctrl for throttle.</p>
+    <button id="hide-pair">Fly now</button>
+  </div>
+
+  <div id="crash" class="panel hidden">
+    <h1>Crashed!</h1>
+    <p>Respawning…</p>
+  </div>
+
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>
