@@ -144,3 +144,16 @@ button:active { filter: brightness(0.85); }
   border-radius: 7px;
   background: #fff;
 }
+
+#motion-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #4a2a1a;
+  color: #ffd2b3;
+  font-size: 13px;
+  max-width: 100%;
+}
+#motion-box button { padding: 8px 12px; font-size: 14px; flex-shrink: 0; }
