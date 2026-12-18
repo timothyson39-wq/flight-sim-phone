@@ -1,0 +1,110 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #87b8e8;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #fff;
+}
+
+#scene {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+}
+
+#hud {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  padding: 12px 16px;
+  background: rgba(10, 20, 35, 0.55);
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+  font-size: 18px;
+  line-height: 1.5;
+  min-width: 170px;
+}
+
+#hud .label {
+  display: inline-block;
+  width: 3.2em;
+  opacity: 0.7;
+  font-size: 14px;
+}
+
+#hud-link {
+  margin-top: 6px;
+  font-size: 14px;
+}
+#hud-link.on { color: #7dff9b; }
+#hud-link.off { color: #ffb37d; }
+
+.panel {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: rgba(10, 20, 35, 0.85);
+  padding: 24px 32px;
+  border-radius: 16px;
+  text-align: center;
+  max-width: 420px;
+}
+
+.panel h1 {
+  margin: 0 0 8px;
+  font-size: 26px;
+}
+
+.panel .small {
+  font-size: 13px;
+  opacity: 0.8;
+}
+#controller-url { word-break: break-all; }
+
+.panel .code {
+  font-size: 20px;
+}
+.panel .code strong {
+  letter-spacing: 0.15em;
+  color: #ffe27d;
+}
+
+#qr {
+  display: inline-block;
+  background: #fff;
+  padding: 10px;
+  border-radius: 8px;
+  line-height: 0;
+}
+
+button {
+  margin-top: 8px;
+  padding: 10px 22px;
+  font-size: 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #3d8bfd;
+  color: #fff;
+  cursor: pointer;
+}
+
+.hidden { display: none; }
+
+/* When the pairing panel is minimized, keep a small reminder in the corner */
+#pair.mini {
+  top: auto;
+  left: auto;
+  right: 16px;
+  bottom: 16px;
+  transform: none;
+  padding: 10px 14px;
+  max-width: 220px;
+}
+#pair.mini h1,
+#pair.mini p:not(.code),
+#pair.mini button { display: none; }
+#pair.mini .code { margin: 6px 0 0; font-size: 14px; }
+#pair.mini #qr { padding: 6px; }
+#pair.mini #qr img { width: 110px; height: 110px; }
